@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Absensi PKL ISTN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f3f0eb; font-family: 'Poppins', sans-serif; }
+        .bg-purple-elegant { background-color: #4a2c5a; }
+        .bg-brown-elegant { background-color: #8c6239; }
+        .text-purple-elegant { color: #4a2c5a; }
+        .border-purple-elegant { border-color: #4a2c5a; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <header class="flex flex-col md:flex-row justify-between items-center mb-8 bg-white p-6 rounded-2xl shadow-lg border-l-8 border-purple-elegant animate__animated animate__fadeInDown">
+            <div class="flex items-center gap-4">
+                <div class="p-4 bg-purple-100 text-purple-elegant rounded-full text-3xl">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold text-gray-800">Absensi PKL ISTN</h1>
+                    <p class="text-sm text-gray-500">Dashboard Monitoring & Statistik Siswa</p>
+                </div>
+            </div>
+            <a href="absen.html" class="mt-4 md:mt-0 bg-brown-elegant hover:bg-amber-900 text-white font-semibold px-6 py-3 rounded-xl transition duration-300 shadow-md flex items-center gap-2 transform hover:scale-105">
+                <i class="fa-solid fa-user-check"></i> Menu Input Absen
+            </a>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-2xl shadow-md border-b-4 border-purple-elegant animate__animated animate__zoomIn" style="animation-delay: 0.1s;">
+                <p class="text-gray-400 font-medium uppercase text-xs">Total Absensi</p>
+                <p id="stat-total" class="text-3xl font-bold text-gray-800 mt-2">0</p>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-md border-b-4 border-green-600 animate__animated animate__zoomIn" style="animation-delay: 0.2s;">
+                <p class="text-gray-400 font-medium uppercase text-xs">Tepat Waktu</p>
+                <p id="stat-tepat" class="text-3xl font-bold text-green-600 mt-2">0</p>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-md border-b-4 border-red-500 animate__animated animate__zoomIn" style="animation-delay: 0.3s;">
+                <p class="text-gray-400 font-medium uppercase text-xs">Terlambat</p>
+                <p id="stat-telat" class="text-3xl font-bold text-red-500 mt-2">0</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            <div class="bg-white p-6 rounded-2xl shadow-lg lg:col-span-1 flex flex-col justify-center items-center animate__animated animate__fadeInLeft">
+                <h3 class="text-lg font-bold text-gray-700 mb-4 text-center">Persentase Kehadiran</h3>
+                <div class="w-full max-w-[250px]">
+                    <canvas id="chartKehadiran"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-lg lg:col-span-2 animate__animated animate__fadeInRight">
+                <h3 class="text-lg font-bold text-gray-700 mb-4"><i class="fa-solid fa-history mr-2 text-purple-elegant"></i>10 Riwayat Absensi Terbaru</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-purple-elegant text-white uppercase text-xs tracking-wider">
+                                <th class="p-3 rounded-tl-lg">NIS</th>
+                                <th class="p-3">Nama Siswa</th>
+                                <th class="p-3">Tanggal</th>
+                                <th class="p-3">Jam</th>
+                                <th class="p-3 rounded-tr-lg">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabel-absen" class="text-sm text-gray-600 divide-y divide-gray-100">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // Pembuatan 100 Data Dummy jika LocalStorage kosong
+            if (!localStorage.getItem('absensi_pkl')) {
+                let dataDummy = [];
+                const namaDummy = ["Budi Santoso", "Siti Aminah", "Rian Hidayat", "Aulia Putri", "Rizky Fauzi", "Dewi Lestari", "Eko Prasetyo", "Mega Utami", "Fajar Nugroho", "Angga Wijaya"];
+                
+                for (let i = 1; i <= 100; i++) {
+                    let nis = "2026" + String(i).padStart(3, '0');
+                    let nama = namaDummy[Math.floor(Math.random() * namaDummy.length)];
+                    
+                    // Acak tanggal 30 hari terakhir
+                    let tglTimestamp = Date.now() - Math.floor(Math.random() * 30 * 24 * 60 * 60 * 1000);
+                    let tanggal = new Date(tglTimestamp).toISOString().split('T')[0];
+                    
+                    let isTelat = Math.random() > 0.8; // 20% terlambat
+                    let jamMasuk, keterangan;
+                    
+                    if (isTelat) {
+                        jamMasuk = `08:${String(Math.floor(Math.random() * 59) + 1).padStart(2, '0')}`;
+                        keterangan = "Terlambat";
+                    } else {
+                        jamMasuk = `07:${String(Math.floor(Math.random() * 59)).padStart(2, '0')}`;
+                        keterangan = "Tepat Waktu";
+                    }
+                    let jamPulang = "16:00";
+
+                    dataDummy.push({ nis, nama, tanggal, jamMasuk, jamPulang, keterangan });
+                }
+
+                // Urutkan berdasarkan tanggal terbaru
+                dataDummy.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+                localStorage.setItem('absensi_pkl', JSON.stringify(dataDummy));
+            }
+
+            // Membaca Data dari LocalStorage
+            let dataAbsen = JSON.parse(localStorage.getItem('absensi_pkl'));
+            
+            // Hitung Statistik
+            let tepatWaktu = dataAbsen.filter(d => d.keterangan === 'Tepat Waktu').length;
+            let terlambat = dataAbsen.filter(d => d.keterangan === 'Terlambat').length;
+
+            document.getElementById('stat-total').innerText = dataAbsen.length;
+            document.getElementById('stat-tepat').innerText = tepatWaktu;
+            document.getElementById('stat-telat').innerText = terlambat;
+
+            // Render 10 Data Terbaru ke Tabel
+            let tabelBody = document.getElementById('tabel-absen');
+            let limitData = dataAbsen.slice(0, 10);
+            
+            limitData.forEach(row => {
+                let badgeClass = row.keterangan === 'Tepat Waktu' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+                let tglFormat = new Date(row.tanggal).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                
+                tabelBody.innerHTML += `
+                    <tr class="hover:bg-amber-50/50 transition">
+                        <td class="p-3 font-semibold text-purple-elegant">${row.nis}</td>
+                        <td class="p-3 font-medium text-gray-800">${row.nama}</td>
+                        <td class="p-3">${tglFormat}</td>
+                        <td class="p-3 text-xs"><span class="bg-gray-100 p-1.5 rounded text-gray-700 font-mono">${row.jamMasuk} - ${row.jamPulang}</span></td>
+                        <td class="p-3">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badgeClass}">
+                                ${row.keterangan}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            // Grafik Doughnut
+            const ctx = document.getElementById('chartKehadiran').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Tepat Waktu', 'Terlambat'],
+                    datasets: [{
+                        data: [tepatWaktu, terlambat],
+                        backgroundColor: ['#4a2c5a', '#8c6239'],
+                        borderWidth: 2,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    animation: { animateScale: true, animateRotate: true },
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

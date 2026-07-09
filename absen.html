@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Input Absensi PKL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body { background-color: #f3f0eb; font-family: 'Poppins', sans-serif; }
+        .bg-purple-elegant { background-color: #4a2c5a; }
+        .bg-brown-elegant { background-color: #8c6239; }
+        .text-purple-elegant { color: #4a2c5a; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="main-content" class="hidden w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden animate__animated animate__fadeInUp">
+        <div class="bg-purple-elegant p-6 text-white text-center relative">
+            <a href="index.html" class="absolute left-6 top-6 text-white/80 hover:text-white transition"><i class="fa-solid fa-arrow-left text-lg"></i></a>
+            <h2 class="text-xl font-bold uppercase tracking-wider">Form Absensi PKL</h2>
+            <p class="text-xs text-purple-200 mt-1">Isi data kehadiran siswa ISTN dengan teliti</p>
+        </div>
+
+        <form id="form-absen" class="p-8 space-y-5">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">NIS Siswa</label>
+                <input type="text" id="nis" required placeholder="Contoh: 2026101" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#4a2c5a] transition">
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Lengkap Siswa</label>
+                <input type="text" id="nama" required placeholder="Nama Siswa" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#4a2c5a] transition">
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Tanggal Absen</label>
+                <input type="date" id="tanggal" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#4a2c5a] transition">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Jam Masuk</label>
+                    <input type="time" id="jam_masuk" value="07:30" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#4a2c5a] transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Jam Pulang</label>
+                    <input type="time" id="jam_pulang" value="16:00" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#4a2c5a] transition">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Keterangan Kehadiran</label>
+                <select id="keterangan" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#4a2c5a] transition bg-white">
+                    <option value="Tepat Waktu">Tepat Waktu</option>
+                    <option value="Terlambat">Terlambat</option>
+                </select>
+            </div>
+
+            <button type="submit" class="w-full bg-brown-elegant hover:bg-amber-950 text-white font-bold py-3 px-4 rounded-xl transition duration-300 shadow-lg mt-4 transform hover:-translate-y-0.5">
+                <i class="fa-solid fa-paper-plane mr-2"></i>Simpan Kehadiran
+            </button>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // Set default tanggal hari ini
+            document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+
+            // Proteksi Halaman Berbasis SweetAlert2 (Login Statis)
+            if (!sessionStorage.getItem("isLoggedIn")) {
+                Swal.fire({
+                    title: 'Akses Terbatas',
+                    text: 'Silakan masukkan kredensial Admin',
+                    icon: 'lock',
+                    background: '#f3f0eb',
+                    confirmButtonColor: '#4a2c5a',
+                    html: `
+                        <input type="text" id="swal-input1" class="swal2-input" placeholder="Username" style="border-radius:10px;">
+                        <input type="password" id="swal-input2" class="swal2-input" placeholder="Password" style="border-radius:10px;">
+                    `,
+                    focusConfirm: false,
+                    allowOutsideClick: false,
+                    preConfirm: () => {
+                        return [
+                            document.getElementById('swal-input1').value,
+                            document.getElementById('swal-input2').value
+                        ]
+                    }
+                }).then((result) => {
+                    const [username, password] = result.value;
+                    if (username === 'admin' && password === 'admin123') {
+                        sessionStorage.setItem("isLoggedIn", "true");
+                        document.getElementById('main-content').classList.remove('hidden');
+                        Swal.fire({
+                            title: 'Berhasil Login!',
+                            icon: 'success',
+                            timer: 1000,
+                            showConfirmButton: false
+                        });
+                    } else {
+                        Swal.fire({
+                            title: 'Gagal!',
+                            text: 'Username atau Password salah!',
+                            icon: 'error',
+                            confirmButtonColor: '#8c6239'
+                        }).then(() => {
+                            window.location.href = 'index.html';
+                        });
+                    }
+                });
+            } else {
+                document.getElementById('main-content').classList.remove('hidden');
+            }
+
+            // Proses Simpan Data Ke LocalStorage saat Form di-Submit
+            document.getElementById('form-absen').addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                let newAbsen = {
+                    nis: document.getElementById('nis').value,
+                    nama: document.getElementById('nama').value,
+                    tanggal: document.getElementById('tanggal').value,
+                    jamMasuk: document.getElementById('jam_masuk').value,
+                    jamPulang: document.getElementById('jam_pulang').value,
+                    keterangan: document.getElementById('keterangan').value
+                };
+
+                let currentData = JSON.parse(localStorage.getItem('absensi_pkl')) || [];
+                // Taruh di index teratas agar langsung tampil paling baru
+                currentData.unshift(newAbsen);
+                localStorage.setItem('absensi_pkl', JSON.stringify(currentData));
+
+                Swal.fire({
+                    title: 'Berhasil!',
+                    text: 'Data absensi siswa berhasil ditambahkan.',
+                    icon: 'success',
+                    confirmButtonColor: '#4a2c5a'
+                }).then(() => {
+                    window.location.href = 'index.html';
+                });
+            });
+        });
+    </script>
+</body>
+</html>
